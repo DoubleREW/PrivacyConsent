@@ -65,6 +65,10 @@ public struct PrivacyConsentView : View {
             .navigationBarTitle(String(localized: "Privacy Consent", bundle: .module), displayMode: .inline)
             #endif
         }
+        #if os(macOS)
+        // A sheet of macOS takes the size of its content: without a fixed one the list of the consents collapses.
+        .frame(width: 480, height: 480)
+        #endif
     }
 
     private func acceptAndClose() {

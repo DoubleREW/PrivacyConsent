@@ -22,11 +22,16 @@ struct PrivacyChoicesView: View {
 
     var body: some View {
         VStack {
-            List {
-                ForEach($consents) { consent in
-                    ConsentView(consent: consent)
-                }
+            #if os(macOS)
+            Form {
+                consentList
             }
+            .formStyle(.grouped)
+            #else
+            List {
+                consentList
+            }
+            #endif
             Spacer()
             VStack {
                 Button(String(localized: "Accept all", bundle: .module)) {
@@ -48,6 +53,12 @@ struct PrivacyChoicesView: View {
         })
         .onChange(of: consents) { _, newValue in
             saveConsentsStatus(consents: newValue)
+        }
+    }
+
+    private var consentList: some View {
+        ForEach($consents) { consent in
+            ConsentView(consent: consent)
         }
     }
 
