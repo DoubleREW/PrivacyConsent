@@ -30,6 +30,7 @@ fileprivate final class ConsentModalSheet<Content: View>: NSWindow {
 public class AppKitConsentModalPresenter : ConsentModalPresenter {
     public let consentManager: PrivacyConsentManager
     private var consentsWindow: NSWindow?
+    private let modalExit = ConsentModalExit()
 
     public required init(consentManager: PrivacyConsentManager) {
         self.consentManager = consentManager
@@ -48,6 +49,7 @@ public class AppKitConsentModalPresenter : ConsentModalPresenter {
 
         let rootView = PrivacyConsentView()
             .environment(consentManager)
+            .environment(\.consentModalExit, modalExit)
 
         let privacyWindow: NSWindow
         if allowsClose {
@@ -66,6 +68,7 @@ public class AppKitConsentModalPresenter : ConsentModalPresenter {
             privacyWindow.makeKeyAndOrderFront(nil)
         } else {
             NSApp.mainWindow?.beginSheet(privacyWindow, completionHandler: { response in
+                self.modalExit.windowDidClose()
                 self.consentsWindow = nil
             })
         }
@@ -101,6 +104,7 @@ public class AppKitConsentModalPresenter : ConsentModalPresenter {
 
     @objc private func onWindowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow == self.consentsWindow {
+            self.modalExit.windowDidClose()
             self.consentsWindow = nil
         }
     }

@@ -11,12 +11,18 @@ struct PrivacyChoicesView: View {
     @Environment(PrivacyConsentManager.self)
     private var consentManager
 
+    @Environment(\.consentModalExit)
+    private var modalExit
+
+    private let savesOnClose: Bool
     private let completionCallback: (() -> Void)?
 
     @State
-    private var consents: [Consent] = []
+    private var choices = ConsentChoices()
 
-    init(onCompletion completionCallback: (() -> Void)? = nil) {
+    /// - Parameter savesOnClose: `true` se la chiusura non fa sparire la vista, perché non è in un foglio di SwiftUI.
+    init(savesOnClose: Bool = false, onCompletion completionCallback: (() -> Void)? = nil) {
+        self.savesOnClose = savesOnClose
         self.completionCallback = completionCallback
     }
 
@@ -46,68 +52,45 @@ struct PrivacyChoicesView: View {
             .padding()
         }
         .onAppear(perform: {
-            loadConsents()
+            choices = ConsentChoices(from: consentManager)
+            modalExit?.saveChoices = { choices.apply(to: consentManager) }
         })
+        // Le scelte si salvano solo all'uscita, qualunque sia, e a foglio sparito: chi aspetta i consensi può così
+        // presentare altro, come il modulo della pubblicità, che durante la chiusura andrebbe perso.
         .onDisappear(perform: {
-            updateConsentsStatus()
+            modalExit?.saveChoices = nil
+            choices.apply(to: consentManager)
         })
-        .onChange(of: consents) { _, newValue in
-            saveConsentsStatus(consents: newValue)
+        .onReceive(NotificationCenter.default.publisher(for: .privacyConsentDidChange, object: consentManager)) { notification in
+            if let type = notification.userInfo?["consent"] as? ConsentType {
+                choices.refresh(type, from: consentManager)
+            } else {
+                choices = ConsentChoices(from: consentManager)
+            }
         }
     }
 
     private var consentList: some View {
-        ForEach($consents) { consent in
+        ForEach($choices.consents) { consent in
             ConsentView(consent: consent)
         }
     }
 
-    private func loadConsents() {
-        self.consents = consentManager.supportedConsentTypes.map {
-            Consent(type: $0, status: consentManager.consentStatus(for: $0))
-        }
-    }
-
     private func close() {
-        forceSetMissingConsents()
+        if savesOnClose {
+            choices.apply(to: consentManager)
+        }
+
         completionCallback?()
     }
 
     private func acceptAll() {
-        var consentsClone = consents
-        consents.enumerated().forEach { (i, consent) in
-            if !consent.granted {
-                consentsClone[i].granted = true
-            }
-        }
+        choices.grantAll()
 
-        self.consents = consentsClone
-
+        // Lascia vedere gli interruttori accesi prima di uscire.
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500)) {
-            completionCallback?()
+            close()
         }
-    }
-
-    private func updateConsentsStatus() {
-        let changedConsents = consents.filter {
-            consentManager.consentStatus(for: $0.type) != $0.status
-        }
-
-        saveConsentsStatus(consents: changedConsents)
-    }
-
-    private func saveConsentsStatus<C>(consents: C) where C: Collection, C.Element == Consent {
-        consents.forEach { consent in
-            consentManager.setConsent(consent.type, status: consent.status)
-        }
-    }
-
-    private func forceSetMissingConsents() {
-        let unknownConsents = self.consents.filter {
-            consentManager.consentStatus(for: $0.type) == .unknown
-        }
-
-        saveConsentsStatus(consents: unknownConsents)
     }
 }
 

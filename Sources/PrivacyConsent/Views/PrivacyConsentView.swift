@@ -15,6 +15,9 @@ public struct PrivacyConsentView : View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @Environment(\.isPresented)
+    private var isPresented
+
     public init() { }
 
     public var body: some View {
@@ -47,7 +50,7 @@ public struct PrivacyConsentView : View {
                 }
                 .buttonStyle(.primary)
                 NavigationLink(String(localized: "Customize", bundle: .module), destination: {
-                    PrivacyChoicesView() {
+                    PrivacyChoicesView(savesOnClose: !isPresented) {
                         dismiss()
                     }
                 })

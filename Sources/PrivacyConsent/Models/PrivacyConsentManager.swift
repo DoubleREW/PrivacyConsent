@@ -21,6 +21,7 @@ Tap Accept if you want to allow the app to collect anonymous info, or tap Custom
     public var privacyPolicyUrl: URL? = nil
     fileprivate var storage: any PrivacyConsentStorage = UserDefaults.standard
     public var introText = PrivacyConsentManager.defaultIntroText
+    internal let promptCoordinator = ConsentPromptCoordinator()
 
     public func configure(
         supportedConsentTypes: [ConsentType],
@@ -41,17 +42,29 @@ Tap Accept if you want to allow the app to collect anonymous info, or tap Custom
     public init() { }
 
     public func setConsent(_ consent: ConsentType, status: ConsentStatus) {
-        guard status != self.consentStatus(for: consent) else {
+        self.setConsents([(consent, status)])
+    }
+
+    /// Salva più consensi insieme: chi osserva i cambiamenti li trova già tutti aggiornati
+    internal func setConsents(_ newConsents: [(type: ConsentType, status: ConsentStatus)]) {
+        let changedConsents = newConsents.filter { $0.status != self.consentStatus(for: $0.type) }
+
+        guard !changedConsents.isEmpty else {
             return
         }
 
         var consents: [String: Bool] = (self.storage.dictionary(forKey: Self.storeKey) as? [String: Bool]) ?? [:]
 
-        consents[consent.rawValue] = status.boolValue
+        for consent in changedConsents {
+            consents[consent.type.rawValue] = consent.status.boolValue
+        }
 
         self.storage.setValue(consents, forKey: Self.storeKey)
         self.storage.synchronize()
-        self.onConsentDidChange(consent: consent)
+
+        for consent in changedConsents {
+            self.onConsentDidChange(consent: consent.type)
+        }
     }
 
     public func consentStatus(for consent: ConsentType) -> ConsentStatus {
@@ -109,6 +122,7 @@ Tap Accept if you want to allow the app to collect anonymous info, or tap Custom
 
     private func refreshMissingConsents() {
         self.hasMissingConsents = checkShouldShowConsentModal()
+        self.promptCoordinator.setPromptNeeded(self.hasMissingConsents)
     }
 
     private func onConsentDidChange(consent: ConsentType?) {

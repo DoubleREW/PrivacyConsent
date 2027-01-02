@@ -14,6 +14,14 @@ public struct PrivacyConsentContext: ViewModifier {
     @State
     private var isConsentModalPresented = false
 
+    @State
+    private var promptWindow = ConsentPromptWindow()
+
+    /// Con più finestre aperte, solo una chiede i consensi mancanti.
+    private var shouldPrompt: Bool {
+        consentManager.promptCoordinator.promptingWindow == promptWindow.id
+    }
+
     init() { }
 
     public func body(content: Content) -> some View {
@@ -24,15 +32,18 @@ public struct PrivacyConsentContext: ViewModifier {
                     consentManager.setStorage(InMemoryPrivacyConsentStorage())
                 }
                 #endif
-
-                if consentManager.hasMissingConsents {
-                    self.isConsentModalPresented = true
-                }
             })
-            .onChange(of: consentManager.hasMissingConsents, { _, newValue in
+            .background {
+                ConsentPromptWindowObserver(promptWindow: promptWindow, coordinator: consentManager.promptCoordinator)
+                    .accessibilityHidden(true)
+            }
+            .onChange(of: shouldPrompt, initial: true, { _, newValue in
                 if newValue {
                     self.isConsentModalPresented = true
                 }
+            })
+            .onChange(of: isConsentModalPresented, { _, newValue in
+                consentManager.promptCoordinator.window(promptWindow.id, isPresenting: newValue)
             })
             .sheet(isPresented: $isConsentModalPresented, content: {
                 PrivacyConsentView()
