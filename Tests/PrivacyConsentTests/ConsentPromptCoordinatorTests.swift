@@ -2,6 +2,7 @@ import XCTest
 import SwiftUI
 @testable import PrivacyConsent
 
+@MainActor
 final class ConsentPromptCoordinatorTests: XCTestCase {
     private let first = UUID()
     private let second = UUID()
@@ -100,7 +101,6 @@ final class ConsentPromptCoordinatorTests: XCTestCase {
     }
 
     #if os(macOS)
-    @MainActor
     func testRealWindowsPresentOneSheet() async throws {
         let manager = PrivacyConsentManager()
         manager.configure(supportedConsentTypes: [.usageStats], storage: InMemoryPrivacyConsentStorage())
@@ -119,19 +119,20 @@ final class ConsentPromptCoordinatorTests: XCTestCase {
             }
         }
 
-        let windowA = openWindow()
-        let windowB = openWindow()
-        try await waitUntil { windowA.attachedSheet != nil }
+        let windows = [openWindow(), openWindow()]
+        defer { windows.forEach { $0.close() } }
+        try await waitUntil { windows.contains { $0.attachedSheet != nil } }
         try await Task.sleep(for: .seconds(1))
-        XCTAssertNotNil(windowA.attachedSheet)
-        XCTAssertNil(windowB.attachedSheet)
 
-        windowA.close()
-        try await waitUntil { windowB.attachedSheet != nil }
-        XCTAssertNotNil(windowB.attachedSheet)
+        // SwiftUI può mostrare per prima una finestra qualsiasi: conta che il foglio sia in una sola.
+        XCTAssertEqual(windows.filter { $0.attachedSheet != nil }.count, 1)
+        let prompting = try XCTUnwrap(windows.first { $0.attachedSheet != nil })
+        let other = try XCTUnwrap(windows.first { $0 !== prompting })
+
+        prompting.close()
+        try await waitUntil { other.attachedSheet != nil }
+        XCTAssertNotNil(other.attachedSheet)
         XCTAssertTrue(manager.hasMissingConsents)
-
-        windowB.close()
     }
     #endif
 }

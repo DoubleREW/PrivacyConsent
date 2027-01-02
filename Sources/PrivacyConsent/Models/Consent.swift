@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-struct Consent {
+nonisolated struct Consent {
     let type: ConsentType
     var granted: Bool
 
@@ -22,10 +22,10 @@ struct Consent {
     }
 }
 
-extension Consent : Identifiable {
+nonisolated extension Consent : Identifiable {
     var id: String {
         return self.type.rawValue
     }
 }
 
-extension Consent : Hashable { }
+nonisolated extension Consent : Hashable { }

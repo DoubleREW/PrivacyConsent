@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ConsentType : Hashable {
+public nonisolated struct ConsentType : Hashable, Sendable {
     public let rawValue: String
     public let title: String
     public let description: String

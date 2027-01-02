@@ -23,7 +23,7 @@ public extension ConsentModalPresenter {
     }
 }
 
-extension Notification.Name {
+nonisolated extension Notification.Name {
     public static let privacyConsentModalWillPresent = Notification.Name("PrivacyConsentModalWillPresent")
     public static let privacyConsentModalDidDismiss = Notification.Name("PrivacyConsentModalDidDismiss")
 }

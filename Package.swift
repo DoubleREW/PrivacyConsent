@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -27,7 +27,8 @@ let package = Package(
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
         .target(
             name: "PrivacyConsent",
-            dependencies: []),
+            dependencies: [],
+            swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(
             name: "PrivacyConsentTests",
             dependencies: ["PrivacyConsent"]),

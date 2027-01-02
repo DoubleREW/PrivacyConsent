@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum ConsentStatus : String {
+public nonisolated enum ConsentStatus : String, Sendable {
     case unknown, grant, denied
 
     var boolValue: Bool? {

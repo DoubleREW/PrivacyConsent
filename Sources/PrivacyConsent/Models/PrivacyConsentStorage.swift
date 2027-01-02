@@ -7,7 +7,7 @@
 
 import Foundation
 
-public protocol PrivacyConsentStorage {
+public nonisolated protocol PrivacyConsentStorage {
     @discardableResult
     func synchronize() -> Bool
     func dictionary(forKey defaultName: String) -> [String : Any]?
@@ -15,7 +15,7 @@ public protocol PrivacyConsentStorage {
     func removeObject(forKey defaultName: String)
 }
 
-extension UserDefaults : PrivacyConsentStorage {}
+nonisolated extension UserDefaults : PrivacyConsentStorage {}
 
 class InMemoryPrivacyConsentStorage : PrivacyConsentStorage {
     private var storage: [String: [String : Any]] = [:]

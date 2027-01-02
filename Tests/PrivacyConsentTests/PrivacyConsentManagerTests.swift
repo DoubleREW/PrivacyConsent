@@ -1,6 +1,7 @@
 import XCTest
 @testable import PrivacyConsent
 
+@MainActor
 final class PrivacyConsentManagerTests: XCTestCase {
     private func makeManager() -> PrivacyConsentManager {
         let manager = PrivacyConsentManager()
@@ -26,20 +27,23 @@ final class PrivacyConsentManagerTests: XCTestCase {
 
     func testObserversFindAllTheConsentsUpdated() {
         let manager = makeManager()
-        var changed: [ConsentType] = []
+        let recorder = ChangesRecorder()
         let observer = NotificationCenter.default.addObserver(forName: .privacyConsentDidChange, object: manager, queue: nil) { notification in
-            changed.append(notification.userInfo?["consent"] as! ConsentType)
-            XCTAssertEqual(manager.consentStatus(for: .crashReports), .denied)
-            XCTAssertEqual(manager.consentStatus(for: .usageStats), .grant)
-            XCTAssertFalse(manager.hasMissingConsents)
+            let consent = notification.userInfo?["consent"] as! ConsentType
+            MainActor.assumeIsolated {
+                recorder.changed.append(consent)
+                XCTAssertEqual(manager.consentStatus(for: .crashReports), .denied)
+                XCTAssertEqual(manager.consentStatus(for: .usageStats), .grant)
+                XCTAssertFalse(manager.hasMissingConsents)
+            }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
 
         manager.setConsents([(.crashReports, .denied), (.usageStats, .grant)])
-        XCTAssertEqual(changed, [.crashReports, .usageStats])
+        XCTAssertEqual(recorder.changed, [.crashReports, .usageStats])
 
         manager.setConsents([(.crashReports, .denied), (.usageStats, .grant)])
-        XCTAssertEqual(changed.count, 2, "I consensi invariati non vanno notificati")
+        XCTAssertEqual(recorder.changed.count, 2, "I consensi invariati non vanno notificati")
     }
 
     // MARK: - Scelte della schermata "Personalizza"
@@ -109,4 +113,9 @@ final class PrivacyConsentManagerTests: XCTestCase {
 
         XCTAssertEqual(choices.consents.map(\.granted), [true, true])
     }
+}
+
+@MainActor
+private final class ChangesRecorder {
+    var changed: [ConsentType] = []
 }

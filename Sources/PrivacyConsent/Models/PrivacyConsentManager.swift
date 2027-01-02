@@ -141,7 +141,7 @@ Tap Accept if you want to allow the app to collect anonymous info, or tap Custom
     }
 }
 
-public extension Notification.Name {
+public nonisolated extension Notification.Name {
     static let privacyConsentDidChange = Notification.Name("PrivacyConsentManagerConsentDidChangeNotification")
 
 }
